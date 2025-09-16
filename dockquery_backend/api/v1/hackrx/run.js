@@ -341,27 +341,32 @@ export default async function handler(request, response) {
             });
         }
         
-        if (!documentText || typeof documentText !== 'string' || documentText.trim().length < 20) {
-            return response.status(400).json({ 
-                error: 'Invalid Document',
-                message: 'Document text must be provided and contain substantial content.',
-                requestId
-            });
-        }
+        // Allow empty documentText for now; fallback prompt uses query-only when not provided
+        const safeDocumentText = typeof documentText === 'string' ? documentText : '';
 
         const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-        if (!GEMINI_API_KEY) {
-            throw new Error("Gemini API key is not configured");
-        }
 
         // Extract user details
         const userDetails = extractUserDetails(query);
         
         // Create enhanced prompt
-        const primaryPrompt = createEnhancedPrompt(query, documentText, userDetails);
+        const primaryPrompt = createEnhancedPrompt(query, safeDocumentText, userDetails);
         
         // Call Gemini API
-        const primaryDecision = await callGeminiAPI(primaryPrompt, GEMINI_API_KEY);
+        let primaryDecision;
+        if (GEMINI_API_KEY) {
+            primaryDecision = await callGeminiAPI(primaryPrompt, GEMINI_API_KEY);
+        } else {
+            // Fallback heuristic response when model key is not configured
+            primaryDecision = {
+                decision: 'Requires Manual Review',
+                amount: 0,
+                justification: [
+                    { decision: 'Info', clause: 'AI model key not configured; returning heuristic response.' }
+                ],
+                confidence: 0.4
+            };
+        }
         
         // Apply domain rule validation
         const domainWarnings = validateAgainstDomainRules(primaryDecision, userDetails, query);
@@ -390,7 +395,12 @@ export default async function handler(request, response) {
             model_used: "gemini-pro",
             system_version: "3.0-secure",
             timestamp: new Date().toISOString(),
-            api_key_permissions: request.apiKeyData.permissions
+            api_key_permissions: request.apiKeyData.permissions,
+            rate_limit: {
+                limit: request.res.getHeader('X-RateLimit-Limit') || response.getHeader('X-RateLimit-Limit') || null,
+                remaining: request.res.getHeader('X-RateLimit-Remaining') || response.getHeader('X-RateLimit-Remaining') || null,
+                reset: request.res.getHeader('X-RateLimit-Reset') || response.getHeader('X-RateLimit-Reset') || null
+            }
         };
 
         console.log(`[${requestId}] [${request.clientId}] Analysis completed successfully`);
