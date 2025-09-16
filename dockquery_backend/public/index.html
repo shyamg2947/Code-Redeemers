@@ -14,26 +14,179 @@
         .animate-fade-in {
             animation: fadeIn 0.5s ease-in-out;
         }
+        .animate-slide-up {
+            animation: slideUp 0.4s ease-out;
+        }
+        .animate-pulse-custom {
+            animation: pulseCustom 2s infinite;
+        }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseCustom {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
         .hidden {
             display: none;
         }
+        .sidebar-transition {
+            transition: transform 0.3s ease-in-out;
+        }
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        .tooltip {
+            position: relative;
+        }
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1f2937;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 1000;
+        }
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .status-connected { background-color: #10b981; }
+        .status-disconnected { background-color: #ef4444; }
+        .status-processing { background-color: #f59e0b; animation: pulseCustom 1s infinite; }
     </style>
 </head>
 <body class="bg-gray-100">
 
     <header class="bg-gray-900 text-white p-4 shadow-md">
         <div class="container mx-auto flex items-center justify-between">
-            <h1 class="text-2xl font-bold tracking-tight">DocuQuery AI</h1>
-            <p class="text-sm text-gray-400">Your AI-Powered Document Analyst</p>
+            <div class="flex items-center space-x-4">
+                <h1 class="text-2xl font-bold tracking-tight">DocuQuery AI</h1>
+                <div class="flex items-center text-sm">
+                    <span class="status-indicator status-connected"></span>
+                    <span id="connection-status" class="text-gray-400">Connected</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button id="history-btn" class="tooltip bg-gray-800 hover:bg-gray-700 p-2 rounded-lg transition-colors" data-tooltip="Query History">
+                    <i data-lucide="history" class="h-5 w-5"></i>
+                </button>
+                <button id="settings-btn" class="tooltip bg-gray-800 hover:bg-gray-700 p-2 rounded-lg transition-colors" data-tooltip="Settings">
+                    <i data-lucide="settings" class="h-5 w-5"></i>
+                </button>
+                <p class="text-sm text-gray-400">Your AI-Powered Document Analyst</p>
+            </div>
         </div>
     </header>
 
-    <main class="container mx-auto p-4 md:p-8">
-        <div class="max-w-2xl mx-auto bg-white p-8 rounded-xl shadow-md">
+    <main class="container mx-auto p-4 md:p-8 flex gap-6">
+        <!-- Sidebar for additional features -->
+        <div id="sidebar" class="w-80 bg-white rounded-xl shadow-md p-6 sidebar-transition hidden lg:block">
+            <!-- API Key Management -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                    <i data-lucide="key" class="h-5 w-5 mr-2"></i>
+                    API Configuration
+                </h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+                        <input id="api-key-input" type="password" placeholder="hk_live_..." class="w-full p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <button id="test-connection-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm transition-colors">
+                            Test Connection
+                        </button>
+                        <span id="api-status" class="text-xs text-gray-500">Not configured</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Query Templates -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                    <i data-lucide="file-text" class="h-5 w-5 mr-2"></i>
+                    Query Templates
+                </h3>
+                <div class="space-y-2">
+                    <button class="query-template w-full text-left p-2 bg-gray-50 hover:bg-gray-100 rounded-lg text-sm transition-colors" data-template="46-year-old male, knee surgery in Pune, 3-month-old insurance policy">
+                        Insurance Claim Analysis
+                    </button>
+                    <button class="query-template w-full text-left p-2 bg-gray-50 hover:bg-gray-100 rounded-lg text-sm transition-colors" data-template="What are the eligibility criteria for this policy?">
+                        Policy Eligibility
+                    </button>
+                    <button class="query-template w-full text-left p-2 bg-gray-50 hover:bg-gray-100 rounded-lg text-sm transition-colors" data-template="What is the waiting period for pre-existing conditions?">
+                        Waiting Periods
+                    </button>
+                    <button class="query-template w-full text-left p-2 bg-gray-50 hover:bg-gray-100 rounded-lg text-sm transition-colors" data-template="What are the coverage limits and exclusions?">
+                        Coverage Details
+                    </button>
+                </div>
+            </div>
+
+            <!-- Document Preview -->
+            <div id="document-preview" class="mb-6 hidden">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                    <i data-lucide="eye" class="h-5 w-5 mr-2"></i>
+                    Document Preview
+                </h3>
+                <div class="bg-gray-50 p-3 rounded-lg max-h-40 overflow-y-auto">
+                    <div id="document-preview-content" class="text-xs text-gray-600"></div>
+                </div>
+            </div>
+
+            <!-- Analysis Progress -->
+            <div id="analysis-progress" class="hidden">
+                <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                    <i data-lucide="activity" class="h-5 w-5 mr-2"></i>
+                    Analysis Progress
+                </h3>
+                <div class="space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span>Document Processing</span>
+                        <span id="progress-text">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="progress-bar" class="bg-blue-600 h-2 rounded-full progress-bar" style="width: 0%"></div>
+                    </div>
+                    <div id="progress-steps" class="text-xs text-gray-500 space-y-1">
+                        <div id="step-upload" class="flex items-center">
+                            <i data-lucide="circle" class="h-3 w-3 mr-2"></i>
+                            Document Upload
+                        </div>
+                        <div id="step-processing" class="flex items-center">
+                            <i data-lucide="circle" class="h-3 w-3 mr-2"></i>
+                            AI Analysis
+                        </div>
+                        <div id="step-validation" class="flex items-center">
+                            <i data-lucide="circle" class="h-3 w-3 mr-2"></i>
+                            Domain Validation
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 max-w-4xl bg-white p-8 rounded-xl shadow-md">
             <!-- Step 1: File Upload -->
             <h2 class="text-2xl font-semibold text-gray-800 mb-1">Step 1: Upload Document</h2>
             <p class="text-gray-500 mb-6">Upload the policy, contract, or document you want to query.</p>
@@ -66,14 +219,42 @@
 
             <!-- Step 2: Query Input -->
             <div id="query-section" class="mt-8 pt-6 border-t border-gray-200 opacity-40 cursor-not-allowed">
-                <h2 class="text-2xl font-semibold text-gray-800 mb-1">Step 2: Ask a Question</h2>
-                <p class="text-gray-500 mb-4">Use natural language to ask about the document.</p>
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800 mb-1">Step 2: Ask a Question</h2>
+                        <p class="text-gray-500">Use natural language to ask about the document.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="favorite-query-btn" class="tooltip bg-gray-100 hover:bg-gray-200 p-2 rounded-lg transition-colors disabled:opacity-50" data-tooltip="Save to Favorites" disabled>
+                            <i data-lucide="heart" class="h-4 w-4"></i>
+                        </button>
+                        <button id="advanced-query-btn" class="tooltip bg-gray-100 hover:bg-gray-200 p-2 rounded-lg transition-colors" data-tooltip="Advanced Query Builder">
+                            <i data-lucide="sliders" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+                
                 <form id="query-form" class="relative">
-                    <input id="query-input" type="text" placeholder="e.g., '46-year-old male, knee surgery in Pune, 3-month-old insurance policy'" class="w-full p-4 pr-16 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" disabled>
-                    <button id="query-button" type="submit" class="absolute inset-y-0 right-0 flex items-center justify-center px-5 bg-blue-600 text-white rounded-r-lg hover:bg-blue-700 disabled:bg-gray-400 transition-all" disabled>
-                        <i data-lucide="search" class="h-5 w-5"></i>
-                    </button>
+                    <textarea id="query-input" placeholder="e.g., '46-year-old male, knee surgery in Pune, 3-month-old insurance policy'" class="w-full p-4 pr-16 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all resize-none" rows="3" disabled></textarea>
+                    <div class="absolute bottom-2 right-2 flex items-center space-x-2">
+                        <span id="char-count" class="text-xs text-gray-400">0 / 500</span>
+                        <button id="query-button" type="submit" class="flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-all" disabled>
+                            <i data-lucide="search" class="h-4 w-4 mr-1"></i>
+                            Analyze
+                        </button>
+                    </div>
                 </form>
+                
+                <!-- Query Suggestions -->
+                <div id="query-suggestions" class="mt-3 hidden">
+                    <div class="flex flex-wrap gap-2">
+                        <span class="text-xs text-gray-500 mr-2">Suggestions:</span>
+                        <button class="suggestion-tag bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs px-2 py-1 rounded-full transition-colors">waiting period</button>
+                        <button class="suggestion-tag bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs px-2 py-1 rounded-full transition-colors">coverage amount</button>
+                        <button class="suggestion-tag bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs px-2 py-1 rounded-full transition-colors">exclusions</button>
+                        <button class="suggestion-tag bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs px-2 py-1 rounded-full transition-colors">pre-existing conditions</button>
+                    </div>
+                </div>
             </div>
 
             <!-- Processing and Result Display -->
@@ -84,6 +265,196 @@
             <div id="result-display" class="mt-8"></div>
         </div>
     </main>
+
+    <!-- Modal Dialogs -->
+    <!-- Query History Modal -->
+    <div id="history-modal" class="fixed inset-0 z-50 hidden modal-backdrop">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden animate-slide-up">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-semibold text-gray-800">Query History</h3>
+                        <button id="close-history-modal" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                            <i data-lucide="x" class="h-5 w-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6 overflow-y-auto max-h-96">
+                    <div id="history-list" class="space-y-3">
+                        <div class="text-center text-gray-500 py-8">
+                            <i data-lucide="history" class="h-12 w-12 mx-auto mb-3 text-gray-300"></i>
+                            <p>No query history yet</p>
+                            <p class="text-sm">Your previous queries will appear here</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden modal-backdrop">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-lg w-full animate-slide-up">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-semibold text-gray-800">Settings</h3>
+                        <button id="close-settings-modal" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                            <i data-lucide="x" class="h-5 w-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Backend URL</label>
+                        <input id="backend-url-input" type="text" value="http://localhost:3000/process-query" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Request Timeout (seconds)</label>
+                        <input id="timeout-input" type="number" value="30" min="10" max="120" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="flex items-center">
+                        <input id="auto-save-queries" type="checkbox" checked class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="auto-save-queries" class="ml-2 text-sm text-gray-700">Auto-save query history</label>
+                    </div>
+                    <div class="flex items-center">
+                        <input id="show-suggestions" type="checkbox" checked class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="show-suggestions" class="ml-2 text-sm text-gray-700">Show query suggestions</label>
+                    </div>
+                    <div class="pt-4 border-t border-gray-200">
+                        <button id="save-settings-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">
+                            Save Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Query Builder Modal -->
+    <div id="advanced-query-modal" class="fixed inset-0 z-50 hidden modal-backdrop">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-hidden animate-slide-up">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-semibold text-gray-800">Advanced Query Builder</h3>
+                        <button id="close-advanced-query-modal" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                            <i data-lucide="x" class="h-5 w-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6 overflow-y-auto max-h-[70vh]">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-semibold text-gray-800 mb-3">Patient Information</h4>
+                            <div class="space-y-3">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Age</label>
+                                        <input id="patient-age" type="number" placeholder="e.g., 46" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+                                        <select id="patient-gender" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                            <option value="">Select...</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                                    <input id="patient-location" type="text" placeholder="e.g., Pune" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-semibold text-gray-800 mb-3">Policy Information</h4>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Policy Duration</label>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <input id="policy-duration" type="number" placeholder="3" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                        <select id="policy-duration-unit" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                            <option value="months">Months</option>
+                                            <option value="years">Years</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Policy Type</label>
+                                    <select id="policy-type" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                        <option value="">Select...</option>
+                                        <option value="health">Health Insurance</option>
+                                        <option value="life">Life Insurance</option>
+                                        <option value="auto">Auto Insurance</option>
+                                        <option value="home">Home Insurance</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <h4 class="font-semibold text-gray-800 mb-3">Medical Information</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Procedure/Treatment</label>
+                                    <select id="medical-procedure" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                        <option value="">Select...</option>
+                                        <option value="knee surgery">Knee Surgery</option>
+                                        <option value="hip replacement">Hip Replacement</option>
+                                        <option value="cardiac surgery">Cardiac Surgery</option>
+                                        <option value="cancer treatment">Cancer Treatment</option>
+                                        <option value="maternity">Maternity</option>
+                                        <option value="dental treatment">Dental Treatment</option>
+                                        <option value="eye surgery">Eye Surgery</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center">
+                                    <input id="pre-existing" type="checkbox" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                    <label for="pre-existing" class="ml-2 text-sm text-gray-700">Pre-existing condition</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <h4 class="font-semibold text-gray-800 mb-3">Query Focus</h4>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="query-focus mr-2" value="eligibility">
+                                    <span class="text-sm">Eligibility</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="query-focus mr-2" value="coverage">
+                                    <span class="text-sm">Coverage</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="query-focus mr-2" value="waiting-period">
+                                    <span class="text-sm">Waiting Period</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="query-focus mr-2" value="exclusions">
+                                    <span class="text-sm">Exclusions</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 pt-6 border-t border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <button id="generate-query-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors">
+                                Generate Query
+                            </button>
+                            <button id="clear-form-btn" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-2 rounded-lg transition-colors">
+                                Clear Form
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -100,14 +471,67 @@
             const queryForm = document.getElementById('query-form');
             const queryInput = document.getElementById('query-input');
             const queryButton = document.getElementById('query-button');
+            const charCount = document.getElementById('char-count');
+            const favoriteQueryBtn = document.getElementById('favorite-query-btn');
+            const advancedQueryBtn = document.getElementById('advanced-query-btn');
             
             const processingIndicator = document.getElementById('processing-indicator');
             const resultDisplay = document.getElementById('result-display');
 
-            let uploadedFileId = null;
+            // New elements for enhanced features
+            const connectionStatus = document.getElementById('connection-status');
+            const historyBtn = document.getElementById('history-btn');
+            const settingsBtn = document.getElementById('settings-btn');
+            const apiKeyInput = document.getElementById('api-key-input');
+            const testConnectionBtn = document.getElementById('test-connection-btn');
+            const apiStatus = document.getElementById('api-status');
+            const documentPreview = document.getElementById('document-preview');
+            const documentPreviewContent = document.getElementById('document-preview-content');
+            const analysisProgress = document.getElementById('analysis-progress');
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+            const querySuggestions = document.getElementById('query-suggestions');
 
-            // --- API Functions ---
+            // Modal elements
+            const historyModal = document.getElementById('history-modal');
+            const settingsModal = document.getElementById('settings-modal');
+            const advancedQueryModal = document.getElementById('advanced-query-modal');
+            const historyList = document.getElementById('history-list');
+
+            let uploadedFileId = null;
+            let currentApiKey = localStorage.getItem('docuquery_api_key') || '';
+            let queryHistory = JSON.parse(localStorage.getItem('docuquery_history') || '[]');
+            let favoriteQueries = JSON.parse(localStorage.getItem('docuquery_favorites') || '[]');
+            let settings = JSON.parse(localStorage.getItem('docuquery_settings') || '{}');
+            
+            // Default settings
+            const defaultSettings = {
+                backendUrl: 'http://localhost:3000/process-query',
+                timeout: 30,
+                autoSaveQueries: true,
+                showSuggestions: true
+            };
+            settings = { ...defaultSettings, ...settings };
+
+            // --- Enhanced API Functions ---
+            const getBackendUrl = () => settings.backendUrl || BACKEND_URL;
             const BACKEND_URL = 'http://localhost:3000/process-query';
+
+            // Initialize UI with saved data
+            if (currentApiKey) {
+                apiKeyInput.value = currentApiKey;
+                updateApiStatus('configured');
+            }
+            
+            // Load settings into UI
+            document.getElementById('backend-url-input').value = settings.backendUrl;
+            document.getElementById('timeout-input').value = settings.timeout;
+            document.getElementById('auto-save-queries').checked = settings.autoSaveQueries;
+            document.getElementById('show-suggestions').checked = settings.showSuggestions;
+            
+            if (settings.showSuggestions) {
+                querySuggestions.classList.remove('hidden');
+            }
 
             // This function still mocks the file upload, as building a file-receiving
             // backend is a more complex topic. The focus here is the query webhook.
@@ -118,27 +542,64 @@
                 return { success: true, fileId, fileName: file.name };
             };
 
-            // ** UPDATED FUNCTION **
-            // This now calls our backend webhook instead of running logic in the browser.
-            const processQuery = async (query) => {
+            // ** ENHANCED FUNCTION **
+            // This now calls our backend webhook with API key authentication
+            const processQuery = async (query, documentText = null) => {
                 console.log(`Sending query to backend: "${query}"`);
+                updateProgress(20, 'Connecting to AI service...');
                 
-                const response = await fetch(BACKEND_URL, {
+                const headers = {
+                    'Content-Type': 'application/json',
+                };
+                
+                if (currentApiKey) {
+                    headers['X-API-Key'] = currentApiKey;
+                }
+                
+                const body = { query: query };
+                if (documentText) {
+                    body.documentText = documentText;
+                }
+                
+                updateProgress(40, 'Processing with AI...');
+                
+                const response = await fetch(getBackendUrl(), {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ query: query }), // Send the query in the request body
+                    headers: headers,
+                    body: JSON.stringify(body),
+                    signal: AbortSignal.timeout((settings.timeout || 30) * 1000)
                 });
 
                 if (!response.ok) {
-                    throw new Error(`Network response was not ok. Status: ${response.status}`);
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.message || `Network response was not ok. Status: ${response.status}`);
                 }
 
-                return response.json(); // Return the JSON data from the backend
+                updateProgress(80, 'Finalizing analysis...');
+                const result = await response.json();
+                updateProgress(100, 'Analysis complete!');
+                
+                return result;
+            };
+
+            // Test API connection
+            const testConnection = async () => {
+                try {
+                    updateConnectionStatus('processing');
+                    const testQuery = "Test connection query";
+                    await processQuery(testQuery, "Test document content for connection verification.");
+                    updateConnectionStatus('connected');
+                    updateApiStatus('valid');
+                    return true;
+                } catch (error) {
+                    console.error('Connection test failed:', error);
+                    updateConnectionStatus('disconnected');
+                    updateApiStatus('invalid');
+                    return false;
+                }
             };
             
-            // --- UI Update Functions ---
+            // --- Enhanced UI Update Functions ---
             function showState(state) {
                 uploadPrompt.classList.add('hidden');
                 uploadLoading.classList.add('hidden');
@@ -161,10 +622,111 @@
                 querySection.classList.remove('opacity-40', 'cursor-not-allowed');
                 queryInput.disabled = false;
                 queryButton.disabled = false;
+                favoriteQueryBtn.disabled = false;
+            }
+
+            function updateConnectionStatus(status) {
+                const statusElement = document.querySelector('.status-indicator');
+                const statusText = connectionStatus;
+                
+                statusElement.className = 'status-indicator';
+                switch (status) {
+                    case 'connected':
+                        statusElement.classList.add('status-connected');
+                        statusText.textContent = 'Connected';
+                        break;
+                    case 'disconnected':
+                        statusElement.classList.add('status-disconnected');
+                        statusText.textContent = 'Disconnected';
+                        break;
+                    case 'processing':
+                        statusElement.classList.add('status-processing');
+                        statusText.textContent = 'Connecting...';
+                        break;
+                }
+            }
+
+            function updateApiStatus(status) {
+                switch (status) {
+                    case 'valid':
+                        apiStatus.textContent = 'Valid';
+                        apiStatus.className = 'text-xs text-green-600';
+                        break;
+                    case 'invalid':
+                        apiStatus.textContent = 'Invalid';
+                        apiStatus.className = 'text-xs text-red-600';
+                        break;
+                    case 'configured':
+                        apiStatus.textContent = 'Configured';
+                        apiStatus.className = 'text-xs text-blue-600';
+                        break;
+                    default:
+                        apiStatus.textContent = 'Not configured';
+                        apiStatus.className = 'text-xs text-gray-500';
+                }
+            }
+
+            function updateProgress(percentage, message) {
+                progressBar.style.width = `${percentage}%`;
+                progressText.textContent = `${percentage}%`;
+                
+                if (percentage > 0) {
+                    analysisProgress.classList.remove('hidden');
+                    
+                    // Update step indicators
+                    const steps = ['step-upload', 'step-processing', 'step-validation'];
+                    steps.forEach((stepId, index) => {
+                        const step = document.getElementById(stepId);
+                        const icon = step.querySelector('i');
+                        const threshold = (index + 1) * 33;
+                        
+                        if (percentage >= threshold) {
+                            icon.setAttribute('data-lucide', 'check-circle');
+                            step.classList.add('text-green-600');
+                        } else if (percentage > threshold - 33) {
+                            icon.setAttribute('data-lucide', 'loader-2');
+                            icon.classList.add('animate-spin');
+                            step.classList.add('text-blue-600');
+                        }
+                    });
+                    
+                    lucide.createIcons();
+                }
+                
+                if (percentage >= 100) {
+                    setTimeout(() => {
+                        analysisProgress.classList.add('hidden');
+                        progressBar.style.width = '0%';
+                        progressText.textContent = '0%';
+                    }, 2000);
+                }
+            }
+
+            function updateCharCount() {
+                const count = queryInput.value.length;
+                charCount.textContent = `${count} / 500`;
+                if (count > 450) {
+                    charCount.classList.add('text-red-500');
+                } else if (count > 400) {
+                    charCount.classList.add('text-yellow-500');
+                } else {
+                    charCount.classList.remove('text-red-500', 'text-yellow-500');
+                }
+            }
+
+            function showDocumentPreview(file) {
+                documentPreview.classList.remove('hidden');
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const text = e.target.result;
+                    const preview = text.substring(0, 500) + (text.length > 500 ? '...' : '');
+                    documentPreviewContent.textContent = preview;
+                };
+                reader.readAsText(file);
             }
 
             function displayResult(result) {
-                const { decision, amount, justification } = result;
+                const { decision, amount, justification, metadata } = result;
                 const isApproved = decision === 'Approved';
                 
                 const decisionColor = isApproved ? 'green' : 'red';
@@ -181,9 +743,33 @@
                     </li>
                 `).join('');
 
+                let metadataHtml = '';
+                if (metadata) {
+                    metadataHtml = `
+                        <div class="mt-4 pt-4 border-t border-gray-200 text-xs text-gray-500">
+                            <div class="grid grid-cols-2 gap-2">
+                                <span>Request ID: ${metadata.request_id || 'N/A'}</span>
+                                <span>Processing Time: ${metadata.processing_time_ms || 'N/A'}ms</span>
+                                <span>Model: ${metadata.model_used || 'N/A'}</span>
+                                <span>Confidence: ${(result.confidence * 100).toFixed(1)}%</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
                 resultDisplay.innerHTML = `
                     <div class="p-6 bg-white border border-gray-200 rounded-lg shadow-lg animate-fade-in">
-                        <h3 class="text-xl font-bold text-gray-800 mb-4">Analysis Result</h3>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold text-gray-800">Analysis Result</h3>
+                            <div class="flex items-center space-x-2">
+                                <button id="export-result-btn" class="tooltip bg-gray-100 hover:bg-gray-200 p-2 rounded-lg transition-colors" data-tooltip="Export Result">
+                                    <i data-lucide="download" class="h-4 w-4"></i>
+                                </button>
+                                <button id="share-result-btn" class="tooltip bg-gray-100 hover:bg-gray-200 p-2 rounded-lg transition-colors" data-tooltip="Share Result">
+                                    <i data-lucide="share-2" class="h-4 w-4"></i>
+                                </button>
+                            </div>
+                        </div>
                         <div class="flex items-center p-4 rounded-lg mb-6 bg-${decisionColor}-100 text-${decisionColor}-800">
                             <i data-lucide="${decisionIcon}" class="h-8 w-8 mr-4"></i>
                             <div>
@@ -195,18 +781,139 @@
                             <h4 class="font-semibold text-gray-700">Justification:</h4>
                             <ul class="list-disc list-inside space-y-3 text-gray-600">${justificationHtml}</ul>
                         </div>
+                        ${metadataHtml}
                     </div>
                 `;
                 lucide.createIcons(); // Re-render icons
+                
+                // Add event listeners for new buttons
+                document.getElementById('export-result-btn')?.addEventListener('click', () => exportResult(result));
+                document.getElementById('share-result-btn')?.addEventListener('click', () => shareResult(result));
             }
 
-            // --- Event Handlers ---
+            // History and favorites management
+            function saveToHistory(query, result) {
+                if (!settings.autoSaveQueries) return;
+                
+                const historyItem = {
+                    id: Date.now(),
+                    query: query,
+                    result: result,
+                    timestamp: new Date().toISOString(),
+                    favorite: false
+                };
+                
+                queryHistory.unshift(historyItem);
+                if (queryHistory.length > 50) {
+                    queryHistory = queryHistory.slice(0, 50);
+                }
+                
+                localStorage.setItem('docuquery_history', JSON.stringify(queryHistory));
+                updateHistoryDisplay();
+            }
+
+            function updateHistoryDisplay() {
+                if (queryHistory.length === 0) {
+                    historyList.innerHTML = `
+                        <div class="text-center text-gray-500 py-8">
+                            <i data-lucide="history" class="h-12 w-12 mx-auto mb-3 text-gray-300"></i>
+                            <p>No query history yet</p>
+                            <p class="text-sm">Your previous queries will appear here</p>
+                        </div>
+                    `;
+                } else {
+                    historyList.innerHTML = queryHistory.map(item => `
+                        <div class="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-800">${item.query.substring(0, 100)}${item.query.length > 100 ? '...' : ''}</p>
+                                    <p class="text-xs text-gray-500 mt-1">${new Date(item.timestamp).toLocaleString()}</p>
+                                    <p class="text-xs text-gray-600 mt-1">Decision: ${item.result.decision}</p>
+                                </div>
+                                <div class="flex items-center space-x-2 ml-4">
+                                    <button class="reuse-query-btn text-blue-600 hover:text-blue-800 text-xs" data-query="${item.query}">
+                                        Reuse
+                                    </button>
+                                    <button class="favorite-btn ${item.favorite ? 'text-red-500' : 'text-gray-400'} hover:text-red-600" data-id="${item.id}">
+                                        <i data-lucide="heart" class="h-4 w-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                lucide.createIcons();
+                
+                // Add event listeners
+                document.querySelectorAll('.reuse-query-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        queryInput.value = e.target.dataset.query;
+                        historyModal.classList.add('hidden');
+                        updateCharCount();
+                    });
+                });
+                
+                document.querySelectorAll('.favorite-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const itemId = parseInt(e.target.closest('button').dataset.id);
+                        toggleFavorite(itemId);
+                    });
+                });
+            }
+
+            function toggleFavorite(itemId) {
+                const item = queryHistory.find(h => h.id === itemId);
+                if (item) {
+                    item.favorite = !item.favorite;
+                    localStorage.setItem('docuquery_history', JSON.stringify(queryHistory));
+                    updateHistoryDisplay();
+                }
+            }
+
+            // Export and sharing functions
+            function exportResult(result) {
+                const data = {
+                    timestamp: new Date().toISOString(),
+                    query: queryInput.value,
+                    result: result
+                };
+                
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `docuquery_result_${Date.now()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            function shareResult(result) {
+                const shareData = {
+                    title: 'DocuQuery AI Analysis Result',
+                    text: `Analysis Decision: ${result.decision}\nQuery: ${queryInput.value.substring(0, 100)}...`,
+                    url: window.location.href
+                };
+                
+                if (navigator.share) {
+                    navigator.share(shareData);
+                } else {
+                    // Fallback: copy to clipboard
+                    navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`).then(() => {
+                        alert('Result copied to clipboard!');
+                    });
+                }
+            }
+
+            // --- Enhanced Event Handlers ---
             async function handleFileSelect(file) {
                 if (!file) return;
                 
                 showState('loading');
                 clearError();
                 resultDisplay.innerHTML = '';
+                updateProgress(10, 'Uploading document...');
                 
                 try {
                     const response = await mockUploadFile(file);
@@ -215,12 +922,15 @@
                         fileNameDisplay.textContent = response.fileName;
                         showState('success');
                         enableQuerySection();
+                        showDocumentPreview(file);
+                        updateProgress(0); // Reset progress
                     } else {
                         throw new Error('File upload failed.');
                     }
                 } catch (err) {
                     showError(err.message);
                     showState('prompt');
+                    updateProgress(0);
                 }
             }
 
@@ -241,13 +951,14 @@
                 handleFileSelect(e.dataTransfer.files[0]);
             });
 
+            // Enhanced query form submission
             queryForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const query = queryInput.value.trim();
                 if (!query || !uploadedFileId) return;
 
                 processingIndicator.classList.remove('hidden');
-                queryButton.innerHTML = `<i data-lucide="loader-2" class="animate-spin h-5 w-5"></i>`;
+                queryButton.innerHTML = `<i data-lucide="loader-2" class="animate-spin h-4 w-4 mr-1"></i>Processing`;
                 lucide.createIcons();
                 queryInput.disabled = true;
                 queryButton.disabled = true;
@@ -255,20 +966,209 @@
                 clearError();
 
                 try {
-                    const result = await processQuery(query); // Use the new function
+                    // Get document text for enhanced processing
+                    const documentText = documentPreviewContent.textContent || "Sample document content for analysis";
+                    const result = await processQuery(query, documentText);
                     displayResult(result);
+                    saveToHistory(query, result);
                 } catch (err) {
                     console.error("Error calling backend:", err);
-                    showError('Failed to connect to the backend service. Make sure the server is running.');
+                    showError('Failed to connect to the backend service. Make sure the server is running and API key is valid.');
+                    updateConnectionStatus('disconnected');
                 } finally {
                     processingIndicator.classList.add('hidden');
-                    queryButton.innerHTML = `<i data-lucide="search" class="h-5 w-5"></i>`;
+                    queryButton.innerHTML = `<i data-lucide="search" class="h-4 w-4 mr-1"></i>Analyze`;
                     lucide.createIcons();
                     queryInput.disabled = false;
                     queryButton.disabled = false;
                 }
             });
 
+            // Character count and input validation
+            queryInput.addEventListener('input', updateCharCount);
+
+            // Query templates
+            document.querySelectorAll('.query-template').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    queryInput.value = e.target.dataset.template;
+                    updateCharCount();
+                });
+            });
+
+            // Suggestion tags
+            document.querySelectorAll('.suggestion-tag').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const suggestion = e.target.textContent;
+                    const currentQuery = queryInput.value.trim();
+                    queryInput.value = currentQuery ? `${currentQuery} ${suggestion}` : suggestion;
+                    updateCharCount();
+                });
+            });
+
+            // API Key management
+            apiKeyInput.addEventListener('change', (e) => {
+                currentApiKey = e.target.value.trim();
+                localStorage.setItem('docuquery_api_key', currentApiKey);
+                updateApiStatus(currentApiKey ? 'configured' : '');
+            });
+
+            testConnectionBtn.addEventListener('click', async () => {
+                if (!currentApiKey) {
+                    showError('Please enter an API key first');
+                    return;
+                }
+                
+                testConnectionBtn.disabled = true;
+                testConnectionBtn.textContent = 'Testing...';
+                
+                const success = await testConnection();
+                
+                testConnectionBtn.disabled = false;
+                testConnectionBtn.textContent = 'Test Connection';
+                
+                if (success) {
+                    alert('Connection successful!');
+                } else {
+                    alert('Connection failed. Please check your API key and backend URL.');
+                }
+            });
+
+            // Modal management
+            historyBtn.addEventListener('click', () => {
+                historyModal.classList.remove('hidden');
+                updateHistoryDisplay();
+            });
+
+            settingsBtn.addEventListener('click', () => {
+                settingsModal.classList.remove('hidden');
+            });
+
+            advancedQueryBtn.addEventListener('click', () => {
+                advancedQueryModal.classList.remove('hidden');
+            });
+
+            // Modal close buttons
+            document.getElementById('close-history-modal').addEventListener('click', () => {
+                historyModal.classList.add('hidden');
+            });
+
+            document.getElementById('close-settings-modal').addEventListener('click', () => {
+                settingsModal.classList.add('hidden');
+            });
+
+            document.getElementById('close-advanced-query-modal').addEventListener('click', () => {
+                advancedQueryModal.classList.add('hidden');
+            });
+
+            // Close modals on backdrop click
+            [historyModal, settingsModal, advancedQueryModal].forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Settings management
+            document.getElementById('save-settings-btn').addEventListener('click', () => {
+                settings.backendUrl = document.getElementById('backend-url-input').value;
+                settings.timeout = parseInt(document.getElementById('timeout-input').value);
+                settings.autoSaveQueries = document.getElementById('auto-save-queries').checked;
+                settings.showSuggestions = document.getElementById('show-suggestions').checked;
+                
+                localStorage.setItem('docuquery_settings', JSON.stringify(settings));
+                
+                if (settings.showSuggestions) {
+                    querySuggestions.classList.remove('hidden');
+                } else {
+                    querySuggestions.classList.add('hidden');
+                }
+                
+                settingsModal.classList.add('hidden');
+                alert('Settings saved successfully!');
+            });
+
+            // Advanced query builder
+            document.getElementById('generate-query-btn').addEventListener('click', () => {
+                const age = document.getElementById('patient-age').value;
+                const gender = document.getElementById('patient-gender').value;
+                const location = document.getElementById('patient-location').value;
+                const policyDuration = document.getElementById('policy-duration').value;
+                const policyDurationUnit = document.getElementById('policy-duration-unit').value;
+                const policyType = document.getElementById('policy-type').value;
+                const medicalProcedure = document.getElementById('medical-procedure').value;
+                const preExisting = document.getElementById('pre-existing').checked;
+                const queryFocus = Array.from(document.querySelectorAll('.query-focus:checked')).map(cb => cb.value);
+                
+                let generatedQuery = '';
+                
+                if (age || gender) {
+                    generatedQuery += `${age ? age + '-year-old' : ''} ${gender || 'patient'}`;
+                }
+                
+                if (location) {
+                    generatedQuery += `, located in ${location}`;
+                }
+                
+                if (medicalProcedure) {
+                    generatedQuery += `, requiring ${medicalProcedure}`;
+                }
+                
+                if (policyDuration) {
+                    generatedQuery += `, with ${policyDuration} ${policyDurationUnit} old ${policyType || 'insurance'} policy`;
+                }
+                
+                if (preExisting) {
+                    generatedQuery += ', with pre-existing medical conditions';
+                }
+                
+                if (queryFocus.length > 0) {
+                    generatedQuery += `. Please analyze ${queryFocus.join(', ')}.`;
+                }
+                
+                queryInput.value = generatedQuery.trim();
+                updateCharCount();
+                advancedQueryModal.classList.add('hidden');
+            });
+
+            document.getElementById('clear-form-btn').addEventListener('click', () => {
+                document.getElementById('patient-age').value = '';
+                document.getElementById('patient-gender').value = '';
+                document.getElementById('patient-location').value = '';
+                document.getElementById('policy-duration').value = '';
+                document.getElementById('policy-type').value = '';
+                document.getElementById('medical-procedure').value = '';
+                document.getElementById('pre-existing').checked = false;
+                document.querySelectorAll('.query-focus').forEach(cb => cb.checked = false);
+            });
+
+            // Favorite query functionality
+            favoriteQueryBtn.addEventListener('click', () => {
+                const query = queryInput.value.trim();
+                if (!query) return;
+                
+                const favorite = {
+                    id: Date.now(),
+                    query: query,
+                    timestamp: new Date().toISOString()
+                };
+                
+                favoriteQueries.unshift(favorite);
+                localStorage.setItem('docuquery_favorites', JSON.stringify(favoriteQueries));
+                
+                favoriteQueryBtn.innerHTML = '<i data-lucide="heart" class="h-4 w-4 text-red-500"></i>';
+                lucide.createIcons();
+                
+                setTimeout(() => {
+                    favoriteQueryBtn.innerHTML = '<i data-lucide="heart" class="h-4 w-4"></i>';
+                    lucide.createIcons();
+                }, 2000);
+            });
+
+            // Initialize display
+            updateHistoryDisplay();
+            updateCharCount();
+            
             // Initial render of icons
             lucide.createIcons();
         });
